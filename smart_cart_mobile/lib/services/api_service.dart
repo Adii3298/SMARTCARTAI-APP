@@ -26,6 +26,21 @@ class ApiService {
     originalAdminId = null;
   }
 
+  Future<Map<String, dynamic>?> checkBackendHealth() async {
+    try {
+      final response = await http
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/health'))
+          .timeout(const Duration(seconds: 4));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data is Map<String, dynamic> && data['status'] == 'healthy') {
+          return data;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   // 1. Auth & Captcha
   Future<Map<String, dynamic>> fetchCaptcha() async {
     try {
@@ -449,6 +464,23 @@ class ApiService {
       return data;
     }
     throw Exception(data['detail'] ?? 'Failed to confirm order payment');
+  }
+
+  Future<Map<String, dynamic>> cancelOrder(int orderId, {int? customerId, String? reason}) async {
+    var url = '${ApiConfig.baseUrl}/api/orders/$orderId/cancel';
+    if (customerId != null) {
+      url += '?customer_id=$customerId';
+    }
+    final response = await http.post(
+      Uri.parse(url),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'reason': reason ?? 'Cancelled by customer'}),
+    );
+    final data = json.decode(response.body);
+    if (response.statusCode == 200 && data['status'] == 'success') {
+      return data;
+    }
+    throw Exception(data['detail'] ?? 'Failed to cancel order');
   }
 
   Future<Map<String, dynamic>> getPaymentDetails(int orderId) async {

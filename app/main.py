@@ -30,7 +30,7 @@ from .schemas import (
     UserRegister, UserLogin, UserProfileUpdate, ForgotPasswordRequest, ResetPasswordRequest,
     StoreAvailabilityRequest, CompareStoresRequest, CreateOrderRequest,
     MerchantConfirmRequest, CustomerAcceptRequest,
-    DeliveryAcceptRequest, DeliveryVerifyRequest
+    DeliveryAcceptRequest, DeliveryVerifyRequest, OrderCancelRequest
 )
 from .auth import (
     generate_captcha, verify_captcha, hash_password,
@@ -1501,6 +1501,54 @@ def customer_accept_order(data: CustomerAcceptRequest, customer_id: int, db: Ses
         "upi_id": upi_details["upi_id"],
         "upi_uri": upi_details["upi_uri"],
         "upi_qr_code": upi_details["upi_qr_code"],
+    }
+
+
+@app.post("/api/orders/{order_id}/cancel")
+def cancel_order(
+    order_id: int,
+    data: Optional[OrderCancelRequest] = None,
+    customer_id: Optional[int] = None,
+    merchant_id: Optional[int] = None,
+    db: Session = Depends(get_db)
+):
+    """
+    Cancels an order if it has not yet been dispatched for delivery.
+    Allowed statuses: PENDING_MERCHANT, PACKING_CONFIRMED.
+    """
+    order = db.query(Order).filter(Order.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    if customer_id is not None and order.customer_id != customer_id:
+        raise HTTPException(status_code=403, detail="You are not authorized to cancel this order.")
+
+    if merchant_id is not None and order.store and order.store.merchant_id != merchant_id:
+        raise HTTPException(status_code=403, detail="This order belongs to a different store.")
+
+    if order.status == "CANCELLED":
+        return {"status": "success", "order_status": "CANCELLED", "order_id": order.id, "message": "Order is already cancelled."}
+
+    if order.status not in ["PENDING_MERCHANT", "PACKING_CONFIRMED"]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot cancel order in '{order.status}' stage once delivery dispatch has started."
+        )
+
+    reason = (data.reason.strip() if data and data.reason else "Cancelled by user")
+    order.status = "CANCELLED"
+    order.notes = f"{order.notes} | Cancelled: {reason}" if order.notes else f"Cancelled: {reason}"
+    db.commit()
+
+    actor_id = customer_id or merchant_id or order.customer_id
+    actor_role = "merchant" if merchant_id else "customer"
+    record_activity(db, actor_id, actor_role, "ORDER_CANCELLED", f"Order {order.order_number} cancelled ({reason})")
+
+    return {
+        "status": "success",
+        "order_status": order.status,
+        "order_id": order.id,
+        "message": f"Order {order.order_number} has been cancelled."
     }
 
 

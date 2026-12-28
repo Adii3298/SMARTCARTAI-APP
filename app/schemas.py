@@ -125,3 +125,6 @@ class DeliveryAcceptRequest(BaseModel):
 class DeliveryVerifyRequest(BaseModel):
     order_id: int
     delivery_code: str  # 6-digit verification code
+
+class OrderCancelRequest(BaseModel):
+    reason: Optional[str] = None

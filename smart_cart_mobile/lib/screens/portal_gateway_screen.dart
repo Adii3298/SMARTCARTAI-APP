@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../config/api_config.dart';
+import '../services/api_service.dart';
 import '../../services/navigation/url_launcher_service.dart';
 import '../widgets/server_config_dialog.dart';
 
-class PortalGatewayScreen extends StatelessWidget {
+class PortalGatewayScreen extends StatefulWidget {
   final Function(String portalRole) onSelectPortal;
   final Function(String portalRole)? onInstantLaunch;
 
@@ -13,7 +15,55 @@ class PortalGatewayScreen extends StatelessWidget {
   }) : super(key: key);
 
   @override
+  State<PortalGatewayScreen> createState() => _PortalGatewayScreenState();
+}
+
+class _PortalGatewayScreenState extends State<PortalGatewayScreen> {
+  bool _isCheckingHealth = true;
+  bool _isBackendOnline = false;
+
+  Function(String portalRole) get onSelectPortal => widget.onSelectPortal;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBackendStatus();
+  }
+
+  Future<void> _checkBackendStatus() async {
+    if (mounted) {
+      setState(() => _isCheckingHealth = true);
+    }
+    final health = await ApiService().checkBackendHealth();
+    if (mounted) {
+      setState(() {
+        _isCheckingHealth = false;
+        _isBackendOnline = health != null;
+      });
+    }
+  }
+
+  bool get _isLocalServer {
+    final url = ApiConfig.baseUrl.toLowerCase();
+    return url.contains('127.0.0.1') ||
+        url.contains('localhost') ||
+        url.contains('10.') ||
+        url.contains('192.168.');
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final Color statusDotColor = _isCheckingHealth
+        ? const Color(0xFFF59E0B)
+        : (_isBackendOnline
+            ? (_isLocalServer ? const Color(0xFF22D3EE) : const Color(0xFF10B981))
+            : const Color(0xFFF43F5E));
+    final String statusLabel = _isCheckingHealth
+        ? 'CONNECTING TO SERVER...'
+        : (_isBackendOnline
+            ? (_isLocalServer ? 'LIVE LOCAL SERVER' : 'LIVE CLOUD DEPLOYMENT')
+            : 'SERVER OFFLINE • TAP SETTINGS');
+
     return Scaffold(
       backgroundColor: const Color(0xFF090D16),
       body: Container(
@@ -74,34 +124,37 @@ class PortalGatewayScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF10B981),
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Color(0xFF10B981),
-                                        blurRadius: 6,
-                                        spreadRadius: 1,
-                                      ),
-                                    ],
+                            GestureDetector(
+                              onTap: () => ServerConfigDialog.show(context, onSaved: _checkBackendStatus),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: statusDotColor,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: statusDotColor,
+                                          blurRadius: 6,
+                                          spreadRadius: 1,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  'LIVE CLOUD DEPLOYMENT',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: Color(0xFF34D399),
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.8,
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    statusLabel,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: statusDotColor,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.8,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),
@@ -114,7 +167,7 @@ class PortalGatewayScreen extends StatelessWidget {
                         backgroundColor: const Color(0xFF1E293B).withOpacity(0.6),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      onPressed: () => ServerConfigDialog.show(context),
+                      onPressed: () => ServerConfigDialog.show(context, onSaved: _checkBackendStatus),
                     ),
                   ],
                 ),
