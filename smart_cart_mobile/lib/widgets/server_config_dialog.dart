@@ -135,7 +135,7 @@ class _ServerConfigDialogState extends State<ServerConfigDialog> {
               style: const TextStyle(fontSize: 13, fontFamily: 'monospace', fontWeight: FontWeight.bold),
               decoration: InputDecoration(
                 labelText: 'Backend Base URL',
-                hintText: 'https://smart-cart-ai.onrender.com',
+                hintText: 'https://smartcartai-app.onrender.com',
                 prefixIcon: const Icon(Icons.link_rounded, size: 20),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 filled: true,
@@ -154,7 +154,7 @@ class _ServerConfigDialogState extends State<ServerConfigDialog> {
                   label: const Text('Local PC (Hotspot)', style: TextStyle(fontSize: 11)),
                   onPressed: () {
                     setState(() {
-                      _urlController.text = 'http://10.94.251.120:8000';
+                      _urlController.text = ApiConfig.defaultLocalUrl;
                       _testResult = null;
                     });
                   },
@@ -164,7 +164,7 @@ class _ServerConfigDialogState extends State<ServerConfigDialog> {
                   label: const Text('Render Cloud', style: TextStyle(fontSize: 11)),
                   onPressed: () {
                     setState(() {
-                      _urlController.text = 'https://smart-cart-ai.onrender.com';
+                      _urlController.text = 'https://smartcartai-app.onrender.com';
                       _testResult = null;
                     });
                   },

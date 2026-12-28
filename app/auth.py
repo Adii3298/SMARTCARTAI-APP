@@ -55,7 +55,6 @@ def generate_captcha() -> Tuple[str, str]:
         if now - CAPTCHA_CACHE[cid][1] > CAPTCHA_EXPIRY_SECONDS:
             CAPTCHA_CACHE.pop(cid, None)
 
-    # Large 280x80 canvas with crisp off-white background
     width, height = 280, 80
     image = Image.new("RGB", (width, height), color=(250, 252, 255))
     draw = ImageDraw.Draw(image)
