@@ -1,0 +1,38 @@
+name: Smart Cart AI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile-check Python modules
+        run: python -m py_compile app/auth.py app/main.py app/models.py app/schemas.py app/database.py app/ocr_engine.py app/seed_data.py app/grocery_catalog.py run.py
+      - name: Run API integration tests
+        run: python -m unittest discover -s tests -v
+
+  flutter-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Analyze Flutter app
+        working-directory: smart_cart_mobile
+        run: flutter pub get && flutter analyze
+      - name: Run Flutter tests
+        working-directory: smart_cart_mobile
+        run: flutter test
